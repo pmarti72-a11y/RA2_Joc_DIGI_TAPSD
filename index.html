@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Desafiament Indústria 4.0 — Q&A Gamificat</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#050510;
+  --card:#111122;
+  --accent:#00f3ff;
+  --accent-glow:#00f3ff66;
+  --danger:#8b0000;
+  --success:#0f8f3a;
+  --text:#ffffff;
+  --muted:#a0a0c0;
+  --glass: rgba(17,17,34,0.65);
+  --radius:14px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);}
+body{
+  background-image: linear-gradient(rgba(5,5,10,0.72), rgba(5,5,10,0.72)), url('https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1920&auto=format&fit=crop');
+  background-size:cover;background-position:center;padding:24px;display:flex;align-items:center;justify-content:center;
+}
+#app{width:100%;max-width:1200px;height:100%;position:relative;display:flex;align-items:center;justify-content:center;}
+.screen{display:none;width:100%;height:100%;align-items:center;justify-content:center;position:absolute;top:0;left:0;padding:20px;transition:opacity .25s ease, transform .25s ease;}
+.screen.active{display:flex;opacity:1;transform:none;}
+.glass-card{background:var(--glass);padding:24px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.04);box-shadow:0 12px 40px rgba(0,0,0,0.6);width:100%;max-width:920px;}
+h1{font-size:2.4rem;margin:0 0 6px;font-weight:800;background:linear-gradient(90deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 12px var(--accent-glow);}
+.sub{font-weight:300;color:var(--muted);margin:0 0 12px;}
+.hero-image{width:100%;height:200px;object-fit:cover;border-radius:10px;border:2px solid rgba(255,255,255,0.04);margin:12px 0;}
+.btn-main{background:var(--accent);color:#000;padding:12px 20px;border-radius:999px;border:none;font-weight:800;cursor:pointer;box-shadow:0 8px 30px var(--accent-glow);display:inline-flex;align-items:center;gap:10px;}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer;}
+.board-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.score-display{font-weight:700;color:var(--accent);}
+.grid-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:12px;width:100%;padding:16px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;max-height:70vh;overflow:auto;}
+.q-card{background:var(--card);border:1px solid rgba(255,255,255,0.04);border-radius:10px;height:96px;display:flex;align-items:center;justify-content:center;font-weight:800;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;color:var(--text);position:relative;}
+.q-card:hover:not(.locked){transform:translateY(-6px);box-shadow:0 12px 34px rgba(0,0,0,0.6);}
+.q-card.correct{background:var(--success);border-color:var(--success);color:#000;pointer-events:none;opacity:1;}
+.q-card.incorrect{background:var(--danger);border-color:var(--danger);color:#fff;pointer-events:none;opacity:1;}
+.q-num{font-size:1.25rem;}
+.question-container{background:var(--card);padding:20px;border-radius:10px;width:100%;max-width:900px;border:1px solid rgba(255,255,255,0.04);}
+.timer-bar-bg{width:100%;height:12px;background:#222;border-radius:8px;overflow:hidden;margin-bottom:10px;}
+.timer-bar{height:100%;width:100%;background:var(--accent);transition:width 1s linear;}
+.timer-bar.critical{background:var(--danger);}
+.timer-text{font-weight:800;color:var(--accent);font-size:1.4rem;text-align:right;margin-bottom:8px;}
+.timer-text.critical{color:var(--danger);animation:pulse 0.6s infinite;}
+@keyframes pulse{0%{opacity:1}50%{opacity:.6}100%{opacity:1}}
+.question-text{font-size:1.15rem;text-align:center;margin:14px 0;line-height:1.4;}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;}
+.option-btn{background:transparent;border:2px solid rgba(255,255,255,0.06);padding:12px;border-radius:10px;text-align:left;cursor:pointer;font-weight:700;transition:transform .12s ease,border-color .12s ease;color:#fff;display:flex;align-items:center;gap:10px;}
+.option-btn strong{width:28px;display:inline-block;}
+.option-btn:hover{transform:translateY(-4px);border-color:var(--accent);background:rgba(0,243,255,0.04);}
+.option-btn.disabled{pointer-events:none;opacity:0.6;}
+.input-area{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:12px;}
+.text-input{width:100%;padding:12px;border-radius:10px;border:2px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:#fff;font-size:1rem;}
+.modal-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);z-index:200;}
+.modal-overlay.active{display:flex;}
+.modal-box{background:#0f1220;padding:22px;border-radius:12px;width:90%;max-width:640px;border:1px solid rgba(255,255,255,0.04);text-align:center;}
+.modal-title{font-size:1.4rem;font-weight:800;margin-bottom:8px;}
+.modal-feedback{color:var(--muted);margin-bottom:12px;line-height:1.4;text-align:left;}
+.final-score{font-size:2.8rem;color:var(--accent);font-weight:800;margin:12px 0;}
+@media (max-width:720px){.options-grid{grid-template-columns:1fr;} .hero-image{height:140px;} h1{font-size:1.8rem;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- START -->
+  <div id="start-screen" class="screen active">
+    <div class="glass-card" style="text-align:center;">
+      <h1>Desafiament Indústria 4.0</h1>
+      <p class="sub">Tecnologies i evolució de les revolucions industrials</p>
+      <img class="hero-image" src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=1200&auto=format&fit=crop" alt="Braç robòtic">
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:8px;">
+        <button class="btn-main" id="start-btn">Començar ▶</button>
+        <button class="btn-ghost" id="how-btn">Instruccions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOARD -->
+  <div id="board-screen" class="screen hidden">
+    <div style="width:100%;">
+      <div class="board-header">
+        <div>
+          <h1 style="font-size:1.4rem;margin:0">Tauler de Missions</h1>
+          <div class="sub" style="margin-top:6px">Selecciona una targeta per respondre la pregunta</div>
+        </div>
+        <div style="text-align:right">
+          <div class="score-display">Puntuació: <span id="progress-text">0/40</span></div>
+          <div style="font-size:0.9rem;color:var(--muted);margin-top:6px">Temps per pregunta: 40s</div>
+        </div>
+      </div>
+      <div class="grid-container" id="question-grid"></div>
+    </div>
+  </div>
+
+  <!-- QUESTION -->
+  <div id="question-screen" class="screen hidden">
+    <div class="question-wrap" style="width:100%;max-width:900px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div></div>
+        <div class="timer-text" id="timer-text">40</div>
+      </div>
+      <div class="question-container">
+        <div class="timer-bar-bg"><div id="timer-bar" class="timer-bar"></div></div>
+        <h3 id="q-text" class="question-text">Pregunta...</h3>
+        <div class="options-grid" id="options-container"></div>
+        <div class="input-area" id="input-container" style="display:none;">
+          <input id="text-answer" class="text-input" placeholder="Escriu la teva resposta...">
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn-main" id="submit-text">Enviar Resposta</button>
+            <button class="btn-ghost" id="hint-btn">Mostra pista</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- END -->
+  <div id="end-screen" class="screen hidden">
+    <div class="glass-card" style="text-align:center;">
+      <h1>Missió Complerta!</h1>
+      <img class="hero-image" src="https://images.unsplash.com/photo-1496442226666-8d4a0e62e6e9?q=80&w=1200&auto=format&fit=crop" alt="City">
+      <p class="sub" id="end-msg">Has completat el qüestionari.</p>
+      <div class="final-score" id="final-score-display">0%</div>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;">
+        <button class="btn-main" id="replay">Jugar de Nou ↺</button>
+        <button class="btn-main" id="download-pdf">Descarregar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div id="feedback-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div id="modal-title" class="modal-title">Resultat</div>
+      <div id="modal-msg" class="modal-feedback">Feedback...</div>
+      <div style="display:flex;gap:12px;justify-content:center;">
+        <button class="btn-main" id="modal-back">Tornar al Tauler</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===========================
+  Banco de preguntas (basat en el PDF) - 30 choice + 10 fill
+  =========================== */
+const questionsDB = [
+  { id:1, type:'choice', q:"Què entenem per Indústria 4.0?", options:[
+      {label:"A", text:"Integració del món físic i digital", correct:true, feedback:"Correcte: Indústria 4.0 integra sistemes físics i digitals."},
+      {label:"B", text:"Ús exclusiu de màquines de vapor", correct:false, feedback:"No: això pertany a la Primera Revolució Industrial."},
+      {label:"C", text:"Nom d'una xarxa social", correct:false, feedback:"No: no té relació amb xarxes socials."},
+      {label:"D", text:"Un tipus d'energia", correct:false, feedback:"No: no és un tipus d'energia."}
+    ]},
+  { id:2, type:'choice', q:"Què és l'Internet de les Coses (IoT)?", options:[
+      {label:"A", text:"Connexió d'objectes físics a Internet", correct:true, feedback:"Correcte: IoT connecta màquines, sensors i equips per recollir dades."},
+      {label:"B", text:"Un robot específic", correct:false, feedback:"No: no es refereix a un robot concret."},
+      {label:"C", text:"Un programari d'oficina", correct:false, feedback:"No: és una xarxa d'objectes conectats."},
+      {label:"D", text:"Un model empresarial antic", correct:false, feedback:"No: és una tecnologia actual."}
+    ]},
+  { id:3, type:'choice', q:"Què són els sistemes ciberfísics?", options:[
+      {label:"A", text:"Integració de components físics i digitals", correct:true, feedback:"Correcte: combinen hardware, sensors i software per controlar processos reals."},
+      {label:"B", text:"Programes de text senzills", correct:false, feedback:"No: són sistemes complexos amb sensors i actuadors."},
+      {label:"C", text:"Nom d'una fàbrica", correct:false, feedback:"No: és un concepte tecnològic."},
+      {label:"D", text:"Un material plàstic", correct:false, feedback:"No: no és un material físic."}
+    ]},
+  { id:4, type:'choice', q:"Quina tecnologia facilita comunicacions amb baixa latència?", options:[
+      {label:"A", text:"5G", correct:true, feedback:"Correcte: 5G permet transmissió en temps real amb baixa latència."},
+      {label:"B", text:"Faxes", correct:false, feedback:"No: tecnologia obsoleta no adequada per temps real."},
+      {label:"C", text:"Impressió 3D", correct:false, feedback:"No: és una tecnologia de fabricació."},
+      {label:"D", text:"Telefonia analògica", correct:false, feedback:"No: no té la latència reduïda del 5G."}
+    ]},
+  { id:5, type:'choice', q:"Per a què s'utilitza la realitat augmentada a la indústria?", options:[
+      {label:"A", text:"Guiar muntatges i reparacions amb informació superposada", correct:true, feedback:"Correcte: RA superposa instruccions sobre l'equip real."},
+      {label:"B", text:"Millorar combustió en motors", correct:false, feedback:"No: RA és una capa visual, no modifica motors."},
+      {label:"C", text:"Substituir sensors", correct:false, feedback:"No: RA complementa sensors, no els substitueix."},
+      {label:"D", text:"Imprimir components metàl·lics", correct:false, feedback:"No: això és impressió 3D."}
+    ]},
+  { id:6, type:'choice', q:"Què és un bessó digital?", options:[
+      {label:"A", text:"Rèplica virtual d'un equip o procés", correct:true, feedback:"Correcte: una rèplica virtual per monitoritzar i simular."},
+      {label:"B", text:"Un dispositiu físic", correct:false, feedback:"No: és virtual, no necessàriament físic."},
+      {label:"C", text:"Tipus de sensor", correct:false, feedback:"No: un sensor pot alimentar el bessó, però no és el bessó."},
+      {label:"D", text:"Programari de xarxes socials", correct:false, feedback:"No: no està relacionat amb xarxes socials."}
+    ]},
+  { id:7, type:'choice', q:"Quin avantatge té el manteniment predictiu?", options:[
+      {label:"A", text:"Detectar anomalies abans que fallin", correct:true, feedback:"Correcte: analitzant dades s'anticipen avaries."},
+      {label:"B", text:"Augmentar aturades no planificades", correct:false, feedback:"No: l'objectiu és reduir aturades."},
+      {label:"C", text:"Eliminar treballadors", correct:false, feedback:"No: no elimina totalment la necessitat humana."},
+      {label:"D", text:"Crear més residus", correct:false, feedback:"No: busca optimitzar i reduir impacte."}
+    ]},
+  { id:8, type:'choice', q:"Quin rol té la intel·ligència artificial en la Indústria 4.0?", options:[
+      {label:"A", text:"Analitzar dades per prendre decisions automàtiques", correct:true, feedback:"Correcte: IA processa dades per automatitzar i optimitzar processos."},
+      {label:"B", text:"Un sensor físic", correct:false, feedback:"No: IA és software d'anàlisi."},
+      {label:"C", text:"Nom d'una màquina", correct:false, feedback:"No: no és una màquina específica."},
+      {label:"D", text:"Un material", correct:false, feedback:"No: no és material."}
+    ]},
+  { id:9, type:'choice', q:"Quin benefici aporta la Indústria 4.0 a les empreses?", options:[
+      {label:"A", text:"Major eficiència i productivitat", correct:true, feedback:"Correcte: la interconnexió i automatització milloren eficiència."},
+      {label:"B", text:"Augmentar costos sense beneficis", correct:false, feedback:"No: sol reduir costos i millorar rendiment."},
+      {label:"C", text:"Eliminar la innovació", correct:false, feedback:"No: fomenta la innovació."},
+      {label:"D", text:"Reduir la transparència", correct:false, feedback:"No: incrementa informació i traçabilitat."}
+    ]},
+  { id:10, type:'choice', q:"Quin benefici reben els clients?", options:[
+      {label:"A", text:"Productes personalitzats i més transparència", correct:true, feedback:"Correcte: facilita la personalització i traçabilitat del producte."},
+      {label:"B", text:"Manca d'informació sobre l'origen", correct:false, feedback:"No: augmenta la informació disponible."},
+      {label:"C", text:"Temps d'entrega sempre més llargs", correct:false, feedback:"No: la flexibilitat pot reduir terminis."},
+      {label:"D", text:"Pitjor qualitat", correct:false, feedback:"No: la monitorització tendeix a millorar qualitat."}
+    ]},
+  { id:11, type:'choice', q:"Quines tecnologies són claus en la 4a revolució?", options:[
+      {label:"A", text:"IA, robòtica, Big Data, IoT i impressió 3D", correct:true, feedback:"Correcte: aquestes tecnologies esmentades formen part de la 4a revolució."},
+      {label:"B", text:"Només màquina de vapor", correct:false, feedback:"No: això és de la primera revolució."},
+      {label:"C", text:"Senzills processos manuals", correct:false, feedback:"No: la 4a és digital i automatitzada."},
+      {label:"D", text:"Únicament telecomunicacions antigues", correct:false, feedback:"No: són tecnologies modernes."}
+    ]},
+  { id:12, type:'choice', q:"Com pot contribuir la tecnologia a la sostenibilitat?", options:[
+      {label:"A", text:"Optimitzant ús de recursos i energia", correct:true, feedback:"Correcte: ajuda a reduir impacte ambiental mitjançant optimització."},
+      {label:"B", text:"Incrementant residus", correct:false, feedback:"No: l'objectiu és reduir residus."},
+      {label:"C", text:"Augmentant consum d'aigua", correct:false, feedback:"No: la tecnologia busca eficiència."},
+      {label:"D", text:"Generant més emissions", correct:false, feedback:"No: l'objectiu és minimitzar emissions."}
+    ]},
+  { id:13, type:'choice', q:"Per a què serveix la realitat virtual?", options:[
+      {label:"A", text:"Formació i simulació sense prototips físics", correct:true, feedback:"Correcte: RV s'usa per formar equips i simular processos."},
+      {label:"B", text:"Per fabricar peces", correct:false, feedback:"No: la fabricació és altra tecnologia com impressió 3D."},
+      {label:"C", text:"Per cridar clients", correct:false, feedback:"No: no és la funció principal."},
+      {label:"D", text:"Per substituir sensors", correct:false, feedback:"No: RV no reemplaça sensors."}
+    ]},
+  { id:14, type:'choice', q:"Quina utilitat té la traçabilitat?", options:[
+      {label:"A", text:"Conèixer l'origen i procés de fabricació", correct:true, feedback:"Correcte: permet controlar la cadena i l'origen del producte."},
+      {label:"B", text:"Ocultar el procés de fabricació", correct:false, feedback:"No: promou la transparència."},
+      {label:"C", text:"Fer productes més cars", correct:false, feedback:"No: no és un objectiu esmentat."},
+      {label:"D", text:"Eliminar sensors", correct:false, feedback:"No: els sensors són claus per la traçabilitat."}
+    ]},
+  { id:15, type:'choice', q:"Quina característica defineix la Tercera Revolució Industrial?", options:[
+      {label:"A", text:"Electrònica, informàtica i automatització", correct:true, feedback:"Correcte: la tercera revolució es caracteritza per l'electrònica i informàtica."},
+      {label:"B", text:"Ús de màquines de vapor", correct:false, feedback:"No: això és de la primera revolució."},
+      {label:"C", text:"Producció preindustrial", correct:false, feedback:"No: no descriu la 3a revolució."},
+      {label:"D", text:"Absència de tecnologies digitals", correct:false, feedback:"No: la 3a és precisament digital."}
+    ]},
+  { id:16, type:'choice', q:"Quin benefici aporta l'accés a dades en temps real?", options:[
+      {label:"A", text:"Millorar presa de decisions i innovació", correct:true, feedback:"Correcte: facilita decisions informades i nous models."},
+      {label:"B", text:"Reduir la informació disponible", correct:false, feedback:"No: augmenta la informació accessible."},
+      {label:"C", text:"Interferir amb sensors", correct:false, feedback:"No: no és el cas."},
+      {label:"D", text:"Augmentar incertesa", correct:false, feedback:"No: tendeix a reduir la incertesa."}
+    ]},
+  { id:17, type:'choice', q:"Què significa personalització massiva?", options:[
+      {label:"A", text:"Producció flexible adaptada a necessitats individuals", correct:true, feedback:"Correcte: combina escala amb adaptació a l'usuari."},
+      {label:"B", text:"Tornar a processos artesanals", correct:false, feedback:"No: es combina tecnologia amb flexibilitat, no torna exclusivament a l'artesania."},
+      {label:"C", text:"Eliminar personalització", correct:false, feedback:"No: és l'oposat."},
+      {label:"D', text:'Opció incorrecta", correct:false, feedback:"Opció corregida automàticament."}
+    ]},
+  { id:18, type:'choice', q:"Quina pràctica s'usa per anticipar fallades?", options:[
+      {label:"A", text:"Manteniment predictiu", correct:true, feedback:"Correcte: utilitza dades per anticipar i reduir fallades."},
+      {label:"B", text:"Manteniment reactiu", correct:false, feedback:"No: reactiu actua després de la fallada."},
+      {label:"C", text:"Ignorar dades de sensors", correct:false, feedback:"No: els sensors són fonamentals."},
+      {label:"D", text:"Dependre de paper", correct:false, feedback:"No: la digitalització substitueix processos manuals."}
+    ]},
+  { id:19, type:'choice', q:"Com descriu el document la quarta revolució?", options:[
+      {label:"A", text:"Combinació del físic, digital i biològic", correct:true, feedback:"Correcte: combina aquests àmbits per generar nous processos."},
+      {label:"B", text:"Una millora menor de la tercera", correct:false, feedback:"No: és una nova etapa integradora."},
+      {label:"C", text:"Recreació de tècniques antigues", correct:false, feedback:"No: és innovació tecnològica."},
+      {label:"D", text:"Exclusivament robòtica", correct:false, feedback:"No: és molt més ampli que la robòtica."}
+    ]},
+  { id:20, type:'choice', q:"Quin efecte té la monitorització constant?", options:[
+      {label:"A", text:"Millorar la qualitat i durabilitat", correct:true, feedback:"Correcte: assegura productes més fiables."},
+      {label:"B", text:"Reduir la transparència", correct:false, feedback:"No: sol augmentar la transparència."},
+      {label:"C", text:"Aïllar processos", correct:false, feedback:"No: integra processos i dades."},
+      {label:"D", text:"Augmentar errors", correct:false, feedback:"No: tendeix a reduir errors."}
+    ]},
+  { id:21, type:'choice', q:"Què permet la interconnexió entre màquines?", options:[
+      {label:"A", text:"Ajustar la producció segons la demanda", correct:true, feedback:"Correcte: facilita adaptació automàtica a la demanda."},
+      {label:"B", text:"Fer el sistema manual", correct:false, feedback:"No: és una automatització intel·ligent."},
+      {label:"C", text:"Bloquejar informació", correct:false, feedback:"No: promou la transparència."},
+      {label:"D", text:"Augmentar la latència per definició", correct:false, feedback:"No: no és necessàriament el cas."}
+    ]},
+  { id:22, type:'choice', q:"Quin paper tenen els sensors?", options:[
+      {label:"A", text:"Recollir dades per anàlisi i traçabilitat", correct:true, feedback:"Correcte: permeten monitorització i traçabilitat."},
+      {label:"B", text:"Ser només elements estètics", correct:false, feedback:"No: recullen dades del món real."},
+      {label:"C", text:"Emmagatzemar productes", correct:false, feedback:"No: no són magatzems."},
+      {label:"D", text:"Substituir el processament", correct:false, feedback:"No: envien dades perquè altres sistemes les processin."}
+    ]},
+  { id:23, type:'choice', q:"Què impulsa la innovació a les empreses?", options:[
+      {label:"A", text:"L'accés a dades en temps real", correct:true, feedback:"Correcte: facilita nous models i decisions."},
+      {label:"B", text:"Ocultar dades", correct:false, feedback:"No: la transparència impulsa innovació."},
+      {label:"C", text:"Limitar sensors", correct:false, feedback:"No: limitar dades frena la innovació."},
+      {label:"D", text:"Repetir sense dades", correct:false, feedback:"No: no fomenta innovació."}
+    ]},
+  { id:24, type:'choice', q:"Què permeten RA i RV combinades?", options:[
+      {label:"A", text:"Entorns híbrids i immersius per interactuar amb dades", correct:true, feedback:"Correcte: permeten simulacions i suport visual."},
+      {label:"B", text:"Un únic sensor", correct:false, feedback:"No: són tecnologies d'interacció."},
+      {label:"C", text:"Un material específic", correct:false, feedback:"No: no són materials."},
+      {label:"D", text:"Una eina de magatzem", correct:false, feedback:"No: no tenen aquesta funció."}
+    ]},
+  { id:25, type:'choice', q:"Què aporta la producció flexible?", options:[
+      {label:"A", text:"Respondre ràpid a canvis de demanda", correct:true, feedback:"Correcte: permet adaptar processos i personalitzar."},
+      {label:"B", text:"Obligar a producció estàndard", correct:false, feedback:"No: busca la flexibilitat."},
+      {label:"C", text:"Augmentar errors humans", correct:false, feedback:"No: tendeix a reduir errors per automatització."},
+      {label:"D", text:"Eliminar sensors", correct:false, feedback:"No: els sensors són necessaris."}
+    ]},
+  { id:26, type:'choice', q:"Quin propòsit té la Indústria 4.0?", options:[
+      {label:"A", text:"Augmentar eficiència, flexibilitat i personalització", correct:true, feedback:"Correcte: són objectius centrals de la 4a revolució."},
+      {label:"B", text:"Retrocedir a tècniques antigues", correct:false, feedback:"No: és un avanç tecnològic."},
+      {label:"C", text:"Eliminar tota la tecnologia", correct:false, feedback:"No: la tecnologia és central."},
+      {label:"D", text:"Convertir empreses en bancs", correct:false, feedback:"No: no té relació."}
+    ]},
+  { id:27, type:'choice', q:"Què millora l'experiència d'usuari?", options:[
+      {label:"A", text:"Serveis digitals postvenda i comunicació", correct:true, feedback:"Correcte: millora la relació amb el client."},
+      {label:"B", text:"Ocultar informació al client", correct:false, feedback:"No: promou la transparència."},
+      {label:"C", text:"Retallar comunicacions", correct:false, feedback:"No: millor comunicació és el objectiu."},
+      {label:"D", text:"Substituir clients per màquines", correct:false, feedback:"No: els clients segueixen essent centrals."}
+    ]},
+  { id:28, type:'choice', q:"Quina aplicació tenen els bessons digitals?", options:[
+      {label:"A", text:"Simular canvis abans d'aplicar-los físicament", correct:true, feedback:"Correcte: permet provar i optimitzar sense risc directe."},
+      {label:"B", text:"Fer còpies físiques automàtiques", correct:false, feedback:"No: és una rèplica virtual."},
+      {label:"C", text:"Emmagatzemar productes", correct:false, feedback:"No: no tenen aquesta funció."},
+      {label:"D", text:"Ser un sensor", correct:false, feedback:"No: no són sensors."}
+    ]},
+  { id:29, type:'choice', q:"Quin element és clau per a la traçabilitat?", options:[
+      {label:"A", text:"Sensors i anàlisi de dades", correct:true, feedback:"Correcte: recollir dades permet traçabilitat i control."},
+      {label:"B", text:"Només inspecció visual", correct:false, feedback:"No: la inspecció manual sola no és suficient."},
+      {label:"C", text:"Ús exclusiu de paper", correct:false, feedback:"No: la digitalització és clau."},
+      {label:"D", text:"Augmentar residus", correct:false, feedback:"No: no contribueix a la traçabilitat."}
+    ]},
+  { id:30, type:'choice', q:"Què implica la interacció entre món físic i virtual?", options:[
+      {label:"A", text:"Creació d'entorns híbrids i processos flexibles", correct:true, feedback:"Correcte: permet adaptar i optimitzar processos."},
+      {label:"B", text:"Separar tecnologia i indústria", correct:false, feedback:"No: integra ambdós mons."},
+      {label:"C", text:"Limitar la innovació", correct:false, feedback:"No: promou innovació."},
+      {label:"D", text:"Augmentar l'ús de paper", correct:false, feedback:"No: la digitalització redueix paper."}
+    ]},
+
+  /* 31-40 fill */
+  { id:31, type:'fill', q:"Completa: La Indústria 4.0 també s'anomena Indústria ___.", answers:["4.0","4"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Número i punt."},
+  { id:32, type:'fill', q:"Completa: L'abreviatura d'Internet de les Coses és ___.", answers:["iot","IoT"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Tres lletres."},
+  { id:33, type:'fill', q:"Completa: Els sistemes que combinen hardware i software són ___.", answers:["ciberfísics","ciberfisics"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Comença per ciber-."},
+  { id:34, type:'fill', q:"Completa: La tècnica per anticipar fallades és manteniment ___.", answers:["predictiu"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Comença per pred-."},
+  { id:35, type:'fill', q:"Completa: Una rèplica virtual d'una màquina és un bessó ___.", answers:["digital"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Contraposat a físic."},
+  { id:36, type:'fill', q:"Completa: La tecnologia que fabrica capa a capa és la impressió ___.", answers:["3d","3D"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Número 3 i lletra D."},
+  { id:37, type:'fill', q:"Completa: La xarxa que aporta baixa latència es coneix com ___.", answers:["5g","5G"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Número i lletra."},
+  { id:38, type:'fill', q:"Completa: L'anàlisi de grans volums de dades s'anomena __ __.", answers:["big data","bigdata"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"La primera paraula és 'big'."},
+  { id:39, type:'fill', q:"Completa: L'optimització energètica contribueix a la ___.", answers:["sostenibilitat"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Comença per sost-."},
+  { id:40, type:'fill', q:"Completa: La tecnologia que pren decisions automàtiques amb dades és la ___.", answers:["ia","intel·ligència artificial","inteligencia artificial"], feedback_correct:"Correcte.", feedback_incorrect:"Resposta incorrecta.", hint:"Abreujat amb dues lletres."}
+];
+
+/* ===========================
+  Estat del joc
+  =========================== */
+const state = {
+  currentQuestionId: null,
+  answered: {}, // id -> {correct:boolean, attempts:number, chosen:string, timeLeft:number}
+  scoreCorrect: 0,
+  total: questionsDB.length,
+  timer:null,
+  timeLeft:40,
+  audioEnabled:false,
+  audioCtx:null,
+  tickInterval:null
+};
+
+/* ---------- Audio helpers ---------- */
+function ensureAudio(){
+  if(state.audioEnabled) return;
+  try{
+    state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    state.audioEnabled = true;
+  }catch(e){
+    console.warn('Audio no disponible', e);
+  }
+}
+function playTone(freq=440,duration=0.12,type='sine',gain=0.06){
+  if(!state.audioEnabled) return;
+  const ctx = state.audioCtx; const now = ctx.currentTime;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq,now); g.gain.setValueAtTime(gain,now);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(now); o.stop(now+duration);
+}
+function playClick(){ playTone(1200,0.06,'sine',0.06); }
+function playCorrect(){ playTone(880,0.18,'triangle',0.09); setTimeout(()=>playTone(1320,0.12,'sine',0.06),120); }
+function playIncorrect(){ playTone(120,0.28,'sawtooth',0.12); }
+function startTicking(){ if(!state.audioEnabled) return; stopTicking(); state.tickInterval = setInterval(()=>{ const pitch = state.timeLeft<=10?900:600; playTone(pitch,0.09, state.timeLeft<=10? 'square':'sine',0.03); },1000); }
+function stopTicking(){ if(state.tickInterval){ clearInterval(state.tickInterval); state.tickInterval=null; } }
+
+/* ---------- UI refs ---------- */
+const startBtn = document.getElementById('start-btn');
+const howBtn = document.getElementById('how-btn');
+const boardScreen = document.getElementById('board-screen');
+const startScreen = document.getElementById('start-screen');
+const questionScreen = document.getElementById('question-screen');
+const endScreen = document.getElementById('end-screen');
+const questionGrid = document.getElementById('question-grid');
+const qText = document.getElementById('q-text');
+const optionsContainer = document.getElementById('options-container');
+const timerBar = document.getElementById('timer-bar');
+const timerText = document.getElementById('timer-text');
+const modal = document.getElementById('feedback-modal');
+const modalTitle = document.getElementById('modal-title');
+const modalMsg = document.getElementById('modal-msg');
+const modalBack = document.getElementById('modal-back');
+const progressText = document.getElementById('progress-text');
+const replayBtn = document.getElementById('replay');
+const downloadPdfBtn = document.getElementById('download-pdf');
+const inputContainer = document.getElementById('input-container');
+const textAnswer = document.getElementById('text-answer');
+const submitTextBtn = document.getElementById('submit-text');
+const hintBtn = document.getElementById('hint-btn');
+
+/* ---------- Inicialització ---------- */
+function init(){
+  renderBoard();
+  attachEvents();
+  updateProgress();
+  showScreen('start');
+}
+
+/* ---------- Render tauler ---------- */
+function renderBoard(){
+  questionGrid.innerHTML = '';
+  for(const q of questionsDB){
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.dataset.id = q.id;
+    const n = document.createElement('div'); n.className='q-num'; n.textContent = q.id;
+    card.appendChild(n);
+    card.addEventListener('click', ()=> openQuestion(q.id));
+    questionGrid.appendChild(card);
+  }
+  refreshCardStates();
+}
+function refreshCardStates(){
+  const cards = questionGrid.querySelectorAll('.q-card');
+  cards.forEach(c=>{
+    const id = Number(c.dataset.id);
+    const st = state.answered[id];
+    c.classList.remove('correct','incorrect','locked');
+    if(st){
+      if(st.correct){ c.classList.add('correct','locked'); c.title="Respondida correctament"; }
+      else { c.classList.add('incorrect','locked'); c.title="Respondida (incorrecta)"; }
+    } else { c.title="Pregunta no responda"; }
+  });
+}
+
+/* ---------- Obrir pregunta ---------- */
+function openQuestion(id){
+  // prevent opening if already answered
+  if(state.answered[id] && state.answered[id].locked) return;
+  ensureAudio(); playClick();
+  const q = questionsDB.find(x=>x.id===id);
+  if(!q) return;
+  state.currentQuestionId = id;
+  showScreen('question');
+  qText.textContent = q.q;
+  optionsContainer.innerHTML = '';
+
+  if(q.type === 'choice'){
+    inputContainer.style.display = 'none';
+    // shuffle options
+    const opts = Array.isArray(q.options)? [...q.options] : [];
+    for(let i=opts.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [opts[i],opts[j]]=[opts[j],opts[i]]; }
+    const labels = ['A','B','C','D']; opts.forEach((o,i)=>o.label = labels[i]||o.label||String.fromCharCode(65+i));
+    for(const opt of opts){
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerHTML = `<strong>${opt.label}</strong><span>${opt.text}</span>`;
+      btn.addEventListener('click', ()=> selectOption(opt));
+      optionsContainer.appendChild(btn);
+    }
+  } else {
+    optionsContainer.innerHTML = '';
+    inputContainer.style.display = 'flex';
+    textAnswer.value = '';
+  }
+
+  resetTimer();
+  startTimer();
+}
+
+/* ---------- Timer ---------- */
+function resetTimer(){
+  stopTimer(); stopTicking();
+  state.timeLeft = 40;
+  updateTimerUI();
+  timerBar.style.width = '100%';
+}
+function startTimer(){
+  startTicking();
+  stopTimer();
+  state.timer = setInterval(()=>{
+    state.timeLeft--;
+    if(state.timeLeft < 0){ stopTimer(); stopTicking(); onTimeExpired(); return; }
+    updateTimerUI();
+  },1000);
+}
+function stopTimer(){ if(state.timer){ clearInterval(state.timer); state.timer=null; } }
+function updateTimerUI(){ timerText.textContent = state.timeLeft; const pct = Math.max(0,(state.timeLeft/40)*100); timerBar.style.width = pct + '%'; if(state.timeLeft<=10){ timerBar.classList.add('critical'); timerText.classList.add('critical'); } else { timerBar.classList.remove('critical'); timerText.classList.remove('critical'); } }
+
+/* ---------- Selecció opció ---------- */
+function selectOption(opt){
+  // disable buttons
+  const btns = optionsContainer.querySelectorAll('.option-btn');
+  btns.forEach(b=>b.classList.add('disabled'));
+  stopTimer(); stopTicking();
+  const id = state.currentQuestionId;
+  state.answered[id] = state.answered[id] || {attempts:0, correct:false, locked:false, chosen:null, timeLeft:0};
+  state.answered[id].attempts++;
+  state.answered[id].chosen = opt.label + ': ' + opt.text;
+  state.answered[id].timeLeft = state.timeLeft;
+  state.answered[id].locked = true;
+
+  if(opt.correct){
+    state.answered[id].correct = true; state.scoreCorrect++; playCorrect(); showModal(true, opt.feedback);
+  } else {
+    state.answered[id].correct = false; playIncorrect(); showModal(false, opt.feedback);
+  }
+  refreshCardStates(); updateProgress(); checkAllComplete();
+}
+
+/* ---------- Text submission ---------- */
+submitTextBtn.addEventListener('click', ()=> handleTextSubmission());
+hintBtn.addEventListener('click', ()=> {
+  const q = questionsDB.find(x=>x.id===state.currentQuestionId);
+  if(!q || !q.hint) { alert('No hi ha pista disponible.'); return; }
+  alert('Pista: ' + q.hint);
+});
+function normalizeText(s){ return s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s\.]/g,''); }
+function handleTextSubmission(){
+  const q = questionsDB.find(x=>x.id===state.currentQuestionId);
+  if(!q || q.type!=='fill') return;
+  const user = normalizeText(textAnswer.value);
+  const id = q.id;
+  state.answered[id] = state.answered[id] || {attempts:0, correct:false, locked:false, chosen:null, timeLeft:0};
+  state.answered[id].attempts++;
+  state.answered[id].chosen = textAnswer.value;
+  state.answered[id].timeLeft = state.timeLeft;
+  state.answered[id].locked = true;
+  const ok = q.answers.some(a => normalizeText(a) === user);
+  stopTimer(); stopTicking();
+  if(ok){ state.answered[id].correct = true; state.scoreCorrect++; playCorrect(); showModal(true, q.feedback_correct || 'Correcte.'); }
+  else { state.answered[id].correct = false; playIncorrect(); showModal(false, q.feedback_incorrect || 'Incorrecte.'); }
+  refreshCardStates(); updateProgress(); checkAllComplete();
+}
+
+/* ---------- Quan s'acaba el temps ---------- */
+function onTimeExpired(){
+  const id = state.currentQuestionId;
+  state.answered[id] = state.answered[id] || {attempts:0, correct:false, locked:false, chosen:null, timeLeft:0};
+  state.answered[id].attempts++;
+  state.answered[id].correct = false;
+  state.answered[id].locked = true;
+  state.answered[id].chosen = null;
+  state.answered[id].timeLeft = 0;
+  playIncorrect();
+  showModal(false, "S'ha acabat el temps. Comptabilitzat com a error.");
+  refreshCardStates(); updateProgress();
+}
+
+/* ---------- Modal ---------- */
+function showModal(isCorrect, feedback){
+  modal.classList.add('active');
+  modalTitle.textContent = isCorrect? 'CORRECTE':'INCORRECTE';
+  modalTitle.style.color = isCorrect? 'var(--success)':'var(--danger)';
+  modalMsg.innerHTML = '<strong>' + (isCorrect? 'Bona resposta' : 'Resposta incorrecta') + '</strong><br><br>' + feedback;
+}
+function closeModal(){ modal.classList.remove('active'); }
+
+/* ---------- Progress & End ---------- */
+function updateProgress(){ const done = Object.values(state.answered).filter(x=>x.correct).length; progressText.textContent = `${done}/${state.total}`; const pct = Math.round((done/state.total)*100); document.getElementById('final-score-display').textContent = pct + '%'; }
+function checkAllComplete(){ const done = Object.values(state.answered).filter(x=>x.correct).length; if(done >= state.total){ setTimeout(()=> showScreen('end'), 400); } }
+
+/* ---------- Screens ---------- */
+function showScreen(name){
+  startScreen.classList.remove('active'); startScreen.classList.add('hidden');
+  boardScreen.classList.remove('active'); boardScreen.classList.add('hidden');
+  questionScreen.classList.remove('active'); questionScreen.classList.add('hidden');
+  endScreen.classList.remove('active'); endScreen.classList.add('hidden');
+  if(name==='start'){ startScreen.classList.add('active'); startScreen.classList.remove('hidden'); }
+  if(name==='board'){ boardScreen.classList.add('active'); boardScreen.classList.remove('hidden'); }
+  if(name==='question'){ questionScreen.classList.add('active'); questionScreen.classList.remove('hidden'); }
+  if(name==='end'){ endScreen.classList.add('active'); endScreen.classList.remove('hidden'); }
+  if(name!=='question'){ stopTimer(); stopTicking(); }
+}
+
+/* ---------- Events ---------- */
+function attachEvents(){
+  startBtn.addEventListener('click', ()=>{
+    ensureAudio(); playClick();
+    showScreen('board');
+  });
+  howBtn.addEventListener('click', ()=>{
+    alert("Instruccions:\n\n- Selecciona una targeta per respondre.\n- Tens 40 segons per pregunta. Si s'acaba el temps compta com a error.\n- Després de respondre apareix un modal amb feedback.\n- Les preguntes respostes queden bloquejades i no es poden tornar a intentar.");
+  });
+  modalBack.addEventListener('click', ()=>{
+    playClick();
+    closeModal();
+    showScreen('board');
+  });
+  replayBtn.addEventListener('click', ()=>{
+    playClick();
+    state.answered = {}; state.scoreCorrect = 0; updateProgress(); renderBoard(); showScreen('start');
+  });
+  downloadPdfBtn.addEventListener('click', ()=> generatePDF());
+  // keyboard enter for text
+  textAnswer.addEventListener('keydown', (e)=>{ if(e.key==='Enter') handleTextSubmission(); });
+}
+
+/* ---------- PDF generación ---------- */
+async function generatePDF(){
+  if(typeof window.jspdf === 'undefined'){ alert('jsPDF no carregat'); return; }
+  const { jsPDF } = window.jspdf;
+  let nom = prompt('Introdueix el teu nom i cognoms:');
+  if(!nom || !nom.trim()){ alert('Cal indicar nom i cognoms per generar el PDF.'); return; }
+  nom = nom.trim();
+  const doc = new jsPDF({unit:'pt',format:'a4'});
+  let y = 40;
+  doc.setFontSize(18); doc.text('Informe de Resultats — Desafiament Indústria 4.0',40,y); y+=28;
+  doc.setFontSize(12); doc.text('Alumne: ' + nom,40,y); y+=18; doc.text('Data: ' + (new Date()).toLocaleString(),40,y); y+=22;
+  doc.text('Resum per pregunta:',40,y); y+=18;
+  for(const q of questionsDB){
+    const st = state.answered[q.id] || {correct:false, attempts:0, chosen:null, timeLeft:0};
+    const status = st.correct? 'Correcte' : 'Incorrecte';
+    const chosen = st.chosen? st.chosen : '—';
+    const line = `Pregunta ${q.id}: ${status} | Tria: ${chosen} | Temps restant: ${st.timeLeft}s`;
+    doc.text(line,60,y);
+    y+=14;
+    if(y>750){ doc.addPage(); y=40; }
+  }
+  const safe = nom.replace(/[^a-z0-9_\- ]/ig,'_');
+  doc.save('resultats_' + safe + '.pdf');
+}
+
+/* ---------- Inicialitzar ---------- */
+init();
+
+</script>
+</body>
+</html>
